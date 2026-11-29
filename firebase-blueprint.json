@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "CartItem": {
+      "title": "CartItem",
+      "description": "A unified booking cart entry supporting trains, domestic flights, hotels, movies, live events, attractions, and dining reservations.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TRAIN", "FLIGHT", "HOTEL", "MOVIE", "EVENT", "ATTRACTION", "DINING"],
+          "description": "Unified ticket or reservation category"
+        },
+        "title": {
+          "type": "string",
+          "description": "Primary display title of the ticket or booking item"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Route, venue, seat class, or timing details"
+        },
+        "city": {
+          "type": "string",
+          "description": "Indian city or destination name"
+        },
+        "scheduleLabel": {
+          "type": "string",
+          "description": "Selected travel date, showtime, or slot label"
+        },
+        "unitPriceInr": {
+          "type": "integer",
+          "description": "Price per unit/ticket in INR"
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Number of passengers, rooms, or tickets"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "title",
+        "subtitle",
+        "city",
+        "scheduleLabel",
+        "unitPriceInr",
+        "quantity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Confirmed e-ticket or attraction pass generated on unified checkout.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "pnrCode": {
+          "type": "string",
+          "description": "Unique booking PNR or pass reference code"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TRAIN", "FLIGHT", "HOTEL", "MOVIE", "EVENT", "ATTRACTION", "DINING"],
+          "description": "Unified ticket or reservation category"
+        },
+        "title": {
+          "type": "string",
+          "description": "Primary booking title"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Booking metadata such as coach, gate, or venue"
+        },
+        "city": {
+          "type": "string",
+          "description": "City of travel or venue"
+        },
+        "scheduleLabel": {
+          "type": "string",
+          "description": "Travel date or event slot"
+        },
+        "unitPriceInr": {
+          "type": "integer",
+          "description": "Unit price in INR"
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Ticket or guest count"
+        },
+        "totalPriceInr": {
+          "type": "integer",
+          "description": "Total paid amount in INR"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED", "CANCELLED"],
+          "description": "Ticket lifecycle status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "pnrCode",
+        "category",
+        "title",
+        "subtitle",
+        "city",
+        "scheduleLabel",
+        "unitPriceInr",
+        "quantity",
+        "totalPriceInr",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedItinerary": {
+      "title": "SavedItinerary",
+      "description": "AI-generated cost-optimized trip itinerary in the user's chosen Indian language.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "destination": {
+          "type": "string",
+          "description": "Target Indian destination or circuit"
+        },
+        "travelDates": {
+          "type": "string",
+          "description": "Flexible date window chosen by user"
+        },
+        "travelStyle": {
+          "type": "string",
+          "description": "Budget Backpacker, Family Comfort, Spiritual, Wildlife, or Luxury"
+        },
+        "languageCode": {
+          "type": "string",
+          "description": "BCP-47 or language code of itinerary output"
+        },
+        "totalBudgetInr": {
+          "type": "integer",
+          "description": "User's total trip budget in INR"
+        },
+        "estimatedCostInr": {
+          "type": "integer",
+          "description": "Estimated optimized total cost in INR"
+        },
+        "summary": {
+          "type": "string",
+          "description": "AI-generated localized trip overview"
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Bounded list of day-by-day or stop highlights"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "destination",
+        "travelDates",
+        "travelStyle",
+        "languageCode",
+        "totalBudgetInr",
+        "estimatedCostInr",
+        "summary",
+        "highlights",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/cart/{itemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "User-scoped unified booking cart items"
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRecord" },
+      "description": "User-scoped confirmed travel, entertainment, and attraction bookings"
+    },
+    "/users/{userId}/itineraries/{itineraryId}": {
+      "schema": { "$ref": "#/entities/SavedItinerary" },
+      "description": "User-scoped AI-generated multilingual trip itineraries"
+    }
+  }
+}

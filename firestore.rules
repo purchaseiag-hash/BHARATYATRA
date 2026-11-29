@@ -1,0 +1,134 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(category) {
+      return category in ['TRAIN', 'FLIGHT', 'HOTEL', 'MOVIE', 'EVENT', 'ATTRACTION', 'DINING'];
+    }
+
+    function isValidCartItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidCategory(data.category) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subtitle is string && data.subtitle.size() <= 180 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+             data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 80 &&
+             data.unitPriceInr is int && data.unitPriceInr >= 0 && data.unitPriceInr <= 500000 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.pnrCode is string && data.pnrCode.size() >= 4 && data.pnrCode.size() <= 24 &&
+             isValidCategory(data.category) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subtitle is string && data.subtitle.size() <= 180 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+             data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 80 &&
+             data.unitPriceInr is int && data.unitPriceInr >= 0 && data.unitPriceInr <= 500000 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 20 &&
+             data.totalPriceInr is int && data.totalPriceInr >= 0 && data.totalPriceInr <= 10000000 &&
+             (data.status == 'CONFIRMED' || data.status == 'CANCELLED') &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidItinerary(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 100 &&
+             data.travelDates is string && data.travelDates.size() >= 1 && data.travelDates.size() <= 100 &&
+             data.travelStyle is string && data.travelStyle.size() >= 1 && data.travelStyle.size() <= 60 &&
+             data.languageCode is string && data.languageCode.size() >= 2 && data.languageCode.size() <= 10 &&
+             data.totalBudgetInr is int && data.totalBudgetInr >= 500 && data.totalBudgetInr <= 10000000 &&
+             data.estimatedCostInr is int && data.estimatedCostInr >= 0 && data.estimatedCostInr <= 10000000 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200 &&
+             data.highlights is list && data.highlights.size() <= 12 &&
+             (data.highlights.size() == 0 || data.highlights[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/cart/{itemId} {
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'category', 'title', 'subtitle', 'city', 'scheduleLabel', 'unitPriceInr', 'quantity', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'category', 'title', 'subtitle', 'city', 'scheduleLabel', 'unitPriceInr', 'quantity', 'createdAt', 'updatedAt']) &&
+                       isValidCartItem(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       isValidCartItem(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'scheduleLabel', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    match /users/{userId}/bookings/{bookingId} {
+      allow get: if isOwner(userId) && isValidId(bookingId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(bookingId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'CONFIRMED' &&
+                       incoming().keys().hasAll(['userId', 'pnrCode', 'category', 'title', 'subtitle', 'city', 'scheduleLabel', 'unitPriceInr', 'quantity', 'totalPriceInr', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'pnrCode', 'category', 'title', 'subtitle', 'city', 'scheduleLabel', 'unitPriceInr', 'quantity', 'totalPriceInr', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidBooking(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       existing().status == 'CONFIRMED' &&
+                       incoming().status == 'CANCELLED' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(bookingId);
+    }
+
+    match /users/{userId}/itineraries/{itineraryId} {
+      allow get: if isOwner(userId) && isValidId(itineraryId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(itineraryId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'destination', 'travelDates', 'travelStyle', 'languageCode', 'totalBudgetInr', 'estimatedCostInr', 'summary', 'highlights', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'destination', 'travelDates', 'travelStyle', 'languageCode', 'totalBudgetInr', 'estimatedCostInr', 'summary', 'highlights', 'createdAt', 'updatedAt']) &&
+                       isValidItinerary(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(itineraryId) &&
+                       isValidItinerary(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'highlights', 'estimatedCostInr', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(itineraryId);
+    }
+  }
+}
